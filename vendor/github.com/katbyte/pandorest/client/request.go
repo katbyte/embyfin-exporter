@@ -450,6 +450,17 @@ func WasNotFound(resp *http.Response) bool {
 	return resp != nil && resp.StatusCode == http.StatusNotFound
 }
 
+// EscapePath escapes the rest of a path for a request: each part between the slashes is escaped and the slashes are kept, where url.PathEscape
+// would send them as %2F. It is for a path parameter that takes everything after it, as /files/{path} does.
+func EscapePath(rest string) string {
+	parts := strings.Split(rest, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+
+	return strings.Join(parts, "/")
+}
+
 // CSV joins a list parameter comma-separated, for the query parameters the
 // document says take one value.
 func CSV[T ~string | ~int | ~int64](values []T) string {

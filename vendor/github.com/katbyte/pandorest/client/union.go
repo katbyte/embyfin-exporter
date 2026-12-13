@@ -28,7 +28,7 @@ func UnionOf(record any) (Union, error) {
 // MarshalJSON writes the record as it came, or null for a union holding nothing.
 func (u Union) MarshalJSON() ([]byte, error) {
 	if len(u.Raw) == 0 {
-		return []byte("null"), nil
+		return []byte(jsonNull), nil
 	}
 
 	return u.Raw, nil
