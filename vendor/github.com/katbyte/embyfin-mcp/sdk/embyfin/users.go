@@ -46,6 +46,9 @@ type UserPolicy struct {
 	EnabledFolders        []string `json:"EnabledFolders,omitempty"` // the libraries it sees, when not every one: see CanSee
 	EnableContentDeletion bool     `json:"EnableContentDeletion"`
 	EnableRemoteAccess    bool     `json:"EnableRemoteAccess"`
+	// EnableUserPreferenceAccess lets the account change its own password, and on Jellyfin its own preferences too: off, the server refuses
+	// (seen on Emby 4.10 and Jellyfin 12.2).
+	EnableUserPreferenceAccess bool `json:"EnableUserPreferenceAccess"`
 	// MaxParentalRating is the rating score above which items are hidden
 	// from the account, nil when nothing is: 0 is a limit, and on Jellyfin
 	// the strictest (G, TV-G and TV-Y score 0).

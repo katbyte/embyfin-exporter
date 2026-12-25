@@ -76,6 +76,7 @@ func (c Client) GetTrailersComplete(ctx context.Context, options ...jf.GetTraile
 		limit = *option.Limit
 	}
 	option.Limit = &limit
+	size := 0
 	start := 0
 	if option.StartIndex != nil && *option.StartIndex > 0 {
 		start = *option.StartIndex
@@ -93,9 +94,12 @@ func (c Client) GetTrailersComplete(ctx context.Context, options ...jf.GetTraile
 		result.Items = append(result.Items, page.Answer.Items...)
 		start += len(page.Answer.Items)
 		option.StartIndex = &start
-		// a short page is the last; so is reaching the total, when the server
-		// reports one (a list may report 0 whatever it holds)
-		if len(page.Answer.Items) < limit || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount {
+		// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+		// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+		if size == 0 {
+			size = len(page.Answer.Items)
+		}
+		if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
 			return result, nil
 		}
 	}
@@ -131,6 +135,7 @@ func (c Client) GetTrailersEach(ctx context.Context, options ...jf.GetTrailersOp
 			limit = *option.Limit
 		}
 		option.Limit = &limit
+		size := 0
 		start := 0
 		if option.StartIndex != nil && *option.StartIndex > 0 {
 			start = *option.StartIndex
@@ -151,9 +156,12 @@ func (c Client) GetTrailersEach(ctx context.Context, options ...jf.GetTrailersOp
 			}
 			start += len(page.Answer.Items)
 			option.StartIndex = &start
-			// a short page is the last; so is reaching the total, when the server
-			// reports one (a list may report 0 whatever it holds)
-			if len(page.Answer.Items) < limit || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount {
+			// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+			// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+			if size == 0 {
+				size = len(page.Answer.Items)
+			}
+			if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
 				return
 			}
 		}

@@ -32,6 +32,7 @@ type FlagData struct {
 	EmbyToken      string `mapstructure:"emby-token"`
 	JellyfinServer string `mapstructure:"jellyfin-server"`
 	JellyfinToken  string `mapstructure:"jellyfin-token"`
+	AllowHTTP      bool   `mapstructure:"allow-http"`
 	Listen         string `mapstructure:"listen"`
 	Labels         string `mapstructure:"labels"`
 	Detail         string `mapstructure:"detail"`
@@ -46,6 +47,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"emby-token":      "EMBYFIN_EXPORTER_EMBY_TOKEN",
 	"jellyfin-server": "EMBYFIN_EXPORTER_JELLYFIN_SERVER",
 	"jellyfin-token":  "EMBYFIN_EXPORTER_JELLYFIN_TOKEN",
+	"allow-http":      "EMBYFIN_EXPORTER_ALLOW_HTTP",
 	"listen":          "EMBYFIN_EXPORTER_LISTEN",
 	"labels":          "EMBYFIN_EXPORTER_LABELS",
 	"detail":          "EMBYFIN_EXPORTER_DETAIL",
@@ -60,10 +62,11 @@ var persistent *pflag.FlagSet
 func configureFlags(root *cobra.Command) error {
 	pflags := root.PersistentFlags()
 
-	pflags.String("emby-server", "", "the Emby server's url, e.g. http://nas:8096")
+	pflags.String("emby-server", "", "the Emby server's url, e.g. https://nas:8920")
 	pflags.String("emby-token", "", "the Emby API key (consider exporting to EMBYFIN_EXPORTER_EMBY_TOKEN instead)")
-	pflags.String("jellyfin-server", "", "the Jellyfin server's url, e.g. http://nas:8097")
+	pflags.String("jellyfin-server", "", "the Jellyfin server's url, e.g. https://nas:8921")
 	pflags.String("jellyfin-token", "", "the Jellyfin API key (consider exporting to EMBYFIN_EXPORTER_JELLYFIN_TOKEN instead)")
+	pflags.Bool("allow-http", false, "talk to a server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
 	pflags.String("listen", defaultListen, "serve the metrics page on this address")
 	pflags.String("labels", "", "labels to put on every reading, as name=value,name=value: hostname=nas say, when the page is not scraped on the servers' own host")
 	pflags.String("detail", "", "who and what the page may name, as a list of users, titles, devices or all: nobody and nothing unless asked, so no account's or device's name and no title is on the page by default")
@@ -239,8 +242,9 @@ func named(d mediaserver.Detail) string {
 	return "naming " + strings.Join(what, ", ")
 }
 
-// connector makes the client that asks one server its questions, naming accounts and titles only as far as detail allows.
-type connector func(kind, server, token string, detail mediaserver.Detail) (poll.Server, error)
+// connector makes the client that asks one server its questions, over plain http only if plainHTTP allows, naming accounts and titles only as far as
+// detail allows.
+type connector func(kind, server, token string, plainHTTP bool, detail mediaserver.Detail) (poll.Server, error)
 
 // poller is the poller of every server the settings name, not yet started.
 func (f *FlagData) poller(connect connector) (*poll.Poller, error) {
@@ -273,7 +277,7 @@ func (f *FlagData) poller(connect connector) (*poll.Poller, error) {
 
 	servers := make([]poll.Server, 0, len(targets))
 	for _, t := range targets {
-		server, err := connect(t.kind, t.server, t.token, detail)
+		server, err := connect(t.kind, t.server, t.token, f.AllowHTTP, detail)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", t.kind, err)
 		}

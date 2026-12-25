@@ -24,6 +24,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -51,6 +53,8 @@ type Client struct {
 	baseURL string
 	emby    *embyclient.Client
 	jf      *jfclient.Client
+	// once sends a request a single time, where the others send a read again while the server is away (see Up)
+	once *apiclient.Client
 	// settle is how long to wait between checks that a change the server
 	// applies in the background has landed
 	settle time.Duration
@@ -94,7 +98,42 @@ func New(backend Backend, baseURL, token string, opts ...apiclient.Option) (*Cli
 		return nil, err
 	}
 
+	// a caller's own rule for sending again does not reach this one
+	single := append(slices.Clone(opts), apiclient.WithRetry(httpc.Retry{Tries: 1}))
+	if backend == Emby {
+		var probe *embyclient.Client
+		if probe, err = embyclient.New(baseURL, token, single...); err == nil {
+			c.once = probe.Client
+		}
+	} else {
+		var probe *jfclient.Client
+		if probe, err = jfclient.New(baseURL, token, single...); err == nil {
+			c.once = probe.Client
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+
 	return c, nil
+}
+
+// upWait is how long the server is given to say it is up.
+const upWait = 5 * time.Second
+
+// Up reports whether the server answers right now. It is asked once: every other read is sent again while the server is away, which is what a
+// caller wants of a read and hides a restart from one watching for it.
+func (c *Client) Up(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, upWait)
+	defer cancel()
+
+	req, err := c.once.NewRequest(ctx, apiclient.RequestOptions{ExpectedStatusCodes: []int{http.StatusOK}, HTTPMethod: http.MethodGet, Path: "/System/Info/Public"})
+	if err != nil {
+		return false
+	}
+	_, err = req.Execute(ctx)
+
+	return err == nil
 }
 
 func (c *Client) Backend() Backend { return c.backend }

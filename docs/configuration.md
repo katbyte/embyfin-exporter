@@ -4,10 +4,11 @@ Every setting can be a command-line flag, an environment variable or a line in a
 
 | Variable | Flag | What it is |
 |---|---|---|
-| `EMBYFIN_EXPORTER_EMBY_SERVER` | `--emby-server` | The Emby server's URL, e.g. `http://nas:8096`. |
+| `EMBYFIN_EXPORTER_EMBY_SERVER` | `--emby-server` | The Emby server's URL, e.g. `https://nas:8920`. |
 | `EMBYFIN_EXPORTER_EMBY_TOKEN` | `--emby-token` | Its API key (dashboard → Advanced → API Keys). |
-| `EMBYFIN_EXPORTER_JELLYFIN_SERVER` | `--jellyfin-server` | The Jellyfin server's URL, e.g. `http://nas:8097`. |
+| `EMBYFIN_EXPORTER_JELLYFIN_SERVER` | `--jellyfin-server` | The Jellyfin server's URL, e.g. `https://nas:8921`. |
 | `EMBYFIN_EXPORTER_JELLYFIN_TOKEN` | `--jellyfin-token` | Its API key (dashboard → API Keys). |
+| `EMBYFIN_EXPORTER_ALLOW_HTTP` | `--allow-http` | Talk to a server over [plain http](#plain-http) on the network. Refused by default. |
 | `EMBYFIN_EXPORTER_LISTEN` | `--listen` | The address the page is served on. Default `:9096`. |
 | `EMBYFIN_EXPORTER_LABELS` | `--labels` | [Labels of your own](#labels-of-your-own) on every reading. None by default. |
 | `EMBYFIN_EXPORTER_DETAIL` | `--detail` | [Who and what the page may name](#names). Nobody and nothing by default. |
@@ -20,6 +21,13 @@ Every setting can be a command-line flag, an environment variable or a line in a
 ## Servers and keys
 
 Either server can be left out by setting neither its address nor its key. An address with no key, or a key with no address, stops the program with the name of the variable that is missing.
+
+### Plain http
+
+A server address on plain http is refused, because the API key would cross the network where anything on the way can read it. Use the server's https address.
+
+- A server on this machine, at `localhost` or `127.0.0.1`, is taken over http as before.
+- For a server that offers only http, on a network you trust, set `EMBYFIN_EXPORTER_ALLOW_HTTP=true`.
 
 A key is never logged and never on the page.
 
@@ -89,9 +97,9 @@ An answer names users and what they are playing. So `TRACE` is for finding a fau
 You can place a `.embyfin-exporter` file in your home directory, `~/.embyfin-exporter`, or in your current directory, `./.embyfin-exporter`. Keys match the long flag names in the `env` format, with an underscore between words:
 
 ```env
-EMBY_SERVER=http://nas:8096
+EMBY_SERVER=https://nas:8920
 EMBY_TOKEN=...
-JELLYFIN_SERVER=http://nas:8097
+JELLYFIN_SERVER=https://nas:8921
 JELLYFIN_TOKEN=...
 ```
 

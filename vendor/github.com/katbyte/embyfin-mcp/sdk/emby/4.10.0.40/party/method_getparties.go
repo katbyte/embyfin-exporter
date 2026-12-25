@@ -12,6 +12,7 @@ import (
 
 // GetParties calls GET /Parties. Gets a list of active parties.
 func (c Client) GetParties(ctx context.Context) (result emby.GetPartiesResponse, err error) {
+	result.GetPartiesAnswer = &emby.GetPartiesAnswer{}
 	opts := client.RequestOptions{
 		ExpectedStatusCodes: []int{
 			http.StatusOK,
@@ -40,9 +41,12 @@ func (c Client) GetParties(ctx context.Context) (result emby.GetPartiesResponse,
 		return result, nil
 	}
 
-	if err := resp.Unmarshal(&result.Answer); err != nil {
+	var answer emby.GetPartiesAnswer
+	result.Answer = &answer
+	if err := resp.Unmarshal(result.Answer); err != nil {
 		return result, err
 	}
+	result.GetPartiesAnswer = result.Answer
 
 	return result, nil
 }

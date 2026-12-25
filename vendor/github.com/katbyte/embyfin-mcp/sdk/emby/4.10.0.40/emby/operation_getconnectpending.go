@@ -2,15 +2,12 @@
 
 package emby
 
-import (
-	"encoding/json"
-	"net/http"
-)
+import "net/http"
 
 // GetConnectPendingResponse is the result of GetConnectPending.
 type GetConnectPendingResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       []any
 }
 
 // Answered reports whether the server answered with a body that was decoded:

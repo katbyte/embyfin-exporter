@@ -63,6 +63,7 @@ func (c Client) GetAudioBooksNextUpComplete(ctx context.Context, options emby.Ge
 		limit = *options.Limit
 	}
 	options.Limit = &limit
+	size := 0
 	start := 0
 	if options.StartIndex != nil && *options.StartIndex > 0 {
 		start = *options.StartIndex
@@ -80,9 +81,12 @@ func (c Client) GetAudioBooksNextUpComplete(ctx context.Context, options emby.Ge
 		result.Items = append(result.Items, page.Answer.Items...)
 		start += len(page.Answer.Items)
 		options.StartIndex = &start
-		// a short page is the last; so is reaching the total, when the server
-		// reports one (a list may report 0 whatever it holds)
-		if len(page.Answer.Items) < limit || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount {
+		// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+		// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+		if size == 0 {
+			size = len(page.Answer.Items)
+		}
+		if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
 			return result, nil
 		}
 	}
@@ -109,6 +113,7 @@ func (c Client) GetAudioBooksNextUpEach(ctx context.Context, options emby.GetAud
 			limit = *options.Limit
 		}
 		options.Limit = &limit
+		size := 0
 		start := 0
 		if options.StartIndex != nil && *options.StartIndex > 0 {
 			start = *options.StartIndex
@@ -129,9 +134,12 @@ func (c Client) GetAudioBooksNextUpEach(ctx context.Context, options emby.GetAud
 			}
 			start += len(page.Answer.Items)
 			options.StartIndex = &start
-			// a short page is the last; so is reaching the total, when the server
-			// reports one (a list may report 0 whatever it holds)
-			if len(page.Answer.Items) < limit || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount {
+			// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+			// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+			if size == 0 {
+				size = len(page.Answer.Items)
+			}
+			if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
 				return
 			}
 		}

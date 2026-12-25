@@ -3,7 +3,7 @@
 package emby
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -11,14 +11,31 @@ import (
 )
 
 // GetAuthKeysResponse is the result of GetAuthKeys.
+//
+// Answer is the GetAuthKeysAnswer answered, nil when the server answered none (a 204), which
+// Answered tells. The same record is embedded, so res.Answer.Name may be read as
+// res.Name; when nothing was answered the embedded record is a zero one, so that
+// read is empty rather than a panic. Only the method sets the two; a response built
+// by hand sets both or neither.
 type GetAuthKeysResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       *GetAuthKeysAnswer
+	*GetAuthKeysAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:
 // false for a 204, or a call that failed before one came.
 func (r GetAuthKeysResponse) Answered() bool { return r.Answer != nil }
+
+// Record is the GetAuthKeysAnswer answered, as a value to change and write back, or an
+// error when the server answered none.
+func (r GetAuthKeysResponse) Record() (GetAuthKeysAnswer, error) {
+	if r.Answer == nil {
+		return GetAuthKeysAnswer{}, errors.New("no GetAuthKeysAnswer answered by GetAuthKeys")
+	}
+
+	return *r.Answer, nil
+}
 
 // GetAuthKeysOptions holds the query and header parameters of GetAuthKeys.
 type GetAuthKeysOptions struct {
@@ -44,4 +61,10 @@ func (o GetAuthKeysOptions) ToQuery() *client.QueryParams {
 		out.Append("Limit", strconv.Itoa(*o.Limit))
 	}
 	return &out
+}
+
+// GetAuthKeysCompleteResult is every result GetAuthKeysComplete loaded.
+type GetAuthKeysCompleteResult struct {
+	LatestHttpResponse *http.Response
+	Items              []GetAuthKeysAnswerItems
 }

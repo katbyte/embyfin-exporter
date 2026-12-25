@@ -163,7 +163,7 @@ func userFromJF(d *jf.UserDto) User {
 			EnableAllFolders: pointer.From(p.EnableAllFolders), EnabledFolders: p.EnabledFolders,
 			EnableContentDeletion: pointer.From(p.EnableContentDeletion), EnableRemoteAccess: pointer.From(p.EnableRemoteAccess),
 			BlockedTags: p.BlockedTags, AllowedTags: p.AllowedTags, BlockUnratedItems: unrated(p.BlockUnratedItems), BlockedFolders: p.BlockedMediaFolders,
-			EnableAllChannels: pointer.From(p.EnableAllChannels), MaxParentalRating: p.MaxParentalRating,
+			EnableAllChannels: pointer.From(p.EnableAllChannels), MaxParentalRating: p.MaxParentalRating, EnableUserPreferenceAccess: pointer.From(p.EnableUserPreferenceAccess),
 		}
 	}
 	if c := d.Configuration; c != nil {

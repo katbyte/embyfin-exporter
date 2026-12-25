@@ -26,8 +26,9 @@ services:
     environment:
       - "TZ=America/Vancouver"
       # leave a server's address and key out to report on the other alone
-      - "EMBYFIN_EXPORTER_EMBY_SERVER=http://nas:8096"
-      - "EMBYFIN_EXPORTER_JELLYFIN_SERVER=http://nas:8097"
+      - "EMBYFIN_EXPORTER_EMBY_SERVER=https://nas:8920"
+      - "EMBYFIN_EXPORTER_JELLYFIN_SERVER=https://nas:8921"
+      # - "EMBYFIN_EXPORTER_ALLOW_HTTP=true"       # for a server that offers only plain http, on a network you trust
       - "EMBYFIN_EXPORTER_LISTEN=:9096"
       - "EMBYFIN_EXPORTER_LOG=INFO"
       # - "EMBYFIN_EXPORTER_LABELS=hostname=nas"   # labels for every reading, when whatever scrapes the page does not add its own

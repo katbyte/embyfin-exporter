@@ -202,7 +202,7 @@ func userFromEmby(d *emby.UserDto) User {
 			EnableAllFolders: pointer.From(p.EnableAllFolders), EnabledFolders: p.EnabledFolders,
 			EnableContentDeletion: pointer.From(p.EnableContentDeletion), EnableRemoteAccess: pointer.From(p.EnableRemoteAccess),
 			BlockedTags: blocked, AllowedTags: allowed, BlockUnratedItems: unrated(p.BlockUnratedItems), BlockedFolders: p.ExcludedSubFolders,
-			EnableAllChannels: pointer.From(p.EnableAllChannels), MaxParentalRating: p.MaxParentalRating,
+			EnableAllChannels: pointer.From(p.EnableAllChannels), MaxParentalRating: p.MaxParentalRating, EnableUserPreferenceAccess: pointer.From(p.EnableUserPreferenceAccess),
 		}
 	}
 	if c := d.Configuration; c != nil {

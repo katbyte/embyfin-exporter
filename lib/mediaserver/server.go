@@ -55,9 +55,10 @@ type Server struct {
 }
 
 // Connect is the server of that kind, "emby" or "jellyfin", at address, asked with that key, and telling of who plays what only as far as detail
-// allows. Nothing is sent until the first question. Set EMBYFIN_EXPORTER_LOG=TRACE to see every request and its answer, with the key hidden.
-func Connect(kind, address, token string, detail Detail) (*Server, error) {
-	opts := []apiclient.Option{apiclient.WithLog(clog.Log), apiclient.WithRetry(retry)}
+// allows. Nothing is sent until the first question. Set EMBYFIN_EXPORTER_LOG=TRACE to see every request and its answer, with the key hidden. A
+// server on plain http is refused unless it is on this machine or more holds apiclient.WithPlainHTTP.
+func Connect(kind, address, token string, detail Detail, more ...apiclient.Option) (*Server, error) {
+	opts := append([]apiclient.Option{apiclient.WithLog(clog.Log), apiclient.WithRetry(retry)}, more...)
 
 	c, err := embyfin.New(embyfin.Backend(kind), address, token, opts...)
 	if err != nil {

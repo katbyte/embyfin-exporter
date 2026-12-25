@@ -3,7 +3,6 @@
 package emby
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/katbyte/pandorest/client"
@@ -12,7 +11,7 @@ import (
 // GetWebStringsResponse is the result of GetWebStrings.
 type GetWebStringsResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       map[string]string
 }
 
 // Answered reports whether the server answered with a body that was decoded:

@@ -3,7 +3,7 @@
 package emby
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -11,14 +11,31 @@ import (
 )
 
 // GetCollectionsByIdProviderItemsResponse is the result of GetCollectionsByIdProviderItems.
+//
+// Answer is the GetCollectionsByIdProviderItemsAnswer answered, nil when the server answered none (a 204), which
+// Answered tells. The same record is embedded, so res.Answer.Name may be read as
+// res.Name; when nothing was answered the embedded record is a zero one, so that
+// read is empty rather than a panic. Only the method sets the two; a response built
+// by hand sets both or neither.
 type GetCollectionsByIdProviderItemsResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       *GetCollectionsByIdProviderItemsAnswer
+	*GetCollectionsByIdProviderItemsAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:
 // false for a 204, or a call that failed before one came.
 func (r GetCollectionsByIdProviderItemsResponse) Answered() bool { return r.Answer != nil }
+
+// Record is the GetCollectionsByIdProviderItemsAnswer answered, as a value to change and write back, or an
+// error when the server answered none.
+func (r GetCollectionsByIdProviderItemsResponse) Record() (GetCollectionsByIdProviderItemsAnswer, error) {
+	if r.Answer == nil {
+		return GetCollectionsByIdProviderItemsAnswer{}, errors.New("no GetCollectionsByIdProviderItemsAnswer answered by GetCollectionsByIdProviderItems")
+	}
+
+	return *r.Answer, nil
+}
 
 // GetCollectionsByIdProviderItemsOptions holds the query and header parameters of GetCollectionsByIdProviderItems.
 type GetCollectionsByIdProviderItemsOptions struct {
@@ -770,4 +787,10 @@ func (o GetCollectionsByIdProviderItemsOptions) ToQuery() *client.QueryParams {
 		out.Append("Years", client.CSV(o.YearsList))
 	}
 	return &out
+}
+
+// GetCollectionsByIdProviderItemsCompleteResult is every result GetCollectionsByIdProviderItemsComplete loaded.
+type GetCollectionsByIdProviderItemsCompleteResult struct {
+	LatestHttpResponse *http.Response
+	Items              []any
 }

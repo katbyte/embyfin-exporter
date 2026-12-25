@@ -2,9 +2,9 @@ package embyfin
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"slices"
@@ -447,7 +447,7 @@ func (c *Client) searchEmby(ctx context.Context, opts SearchOptions, fields stri
 	// in 10.9 and takes userId as a query parameter instead.
 	var res *emby.QueryResultBaseItemDto
 	if opts.UserID != "" {
-		resp, err := c.emby.Items.GetUsersByUserIdItems(ctx, emby.UserID(opts.UserID), embyUserItemsOptions(&o))
+		resp, err := c.emby.Items.GetUsersByUserIdItems(ctx, emby.UserID(opts.UserID), o.ForGetUsersByUserIdItems())
 		if err != nil {
 			return nil, 0, err
 		}
@@ -461,38 +461,6 @@ func (c *Client) searchEmby(ctx context.Context, opts SearchOptions, fields stri
 	}
 
 	return itemsFromEmby(res.Items), res.TotalRecordCount, nil
-}
-
-// embyUserItemsOptions copies the item query onto the per-user route's
-// options, which the document declares separately with the same fields
-// (minus UserId, which is the path).
-func embyUserItemsOptions(o *emby.GetItemsOptions) emby.GetUsersByUserIdItemsOptions {
-	return emby.GetUsersByUserIdItemsOptions{
-		Recursive:         o.Recursive,
-		Fields:            o.Fields,
-		SearchTerm:        o.SearchTerm,
-		IncludeItemTypes:  o.IncludeItemTypes,
-		ExcludeItemTypes:  o.ExcludeItemTypes,
-		ParentId:          o.ParentId,
-		PersonIds:         o.PersonIds,
-		Genres:            o.Genres,
-		Tags:              o.Tags,
-		Studios:           o.Studios,
-		OfficialRatings:   o.OfficialRatings,
-		Years:             o.Years,
-		MediaTypes:        o.MediaTypes,
-		ArtistIds:         o.ArtistIds,
-		MinDateLastSaved:  o.MinDateLastSaved,
-		Path:              o.Path,
-		ParentIndexNumber: o.ParentIndexNumber,
-		Ids:               o.Ids,
-		Filters:           o.Filters,
-		SortBy:            o.SortBy,
-		SortOrder:         o.SortOrder,
-		Limit:             o.Limit,
-		StartIndex:        o.StartIndex,
-		EnableUserData:    o.EnableUserData,
-	}
 }
 
 func (c *Client) searchJF(ctx context.Context, opts SearchOptions, fields string, limit *int) ([]Item, int, error) {
@@ -540,6 +508,22 @@ func (c *Client) searchJF(ctx context.Context, opts SearchOptions, fields string
 	}
 
 	return itemsFromJF(res.Answer.Items), res.Answer.TotalRecordCount, nil
+}
+
+// itemRef is an item by its id alone, which is all the read again at a read's end needs of each.
+type itemRef struct {
+	ID string `json:"Id"`
+}
+
+// searchIDs is Search answering the ids of the matching items and nothing else of them, for a read of thousands that needs no more. A full
+// record takes over 2 KB however little the server sends of it, which ten thousand at once is 24 MB; an id is a few bytes.
+func (c *Client) searchIDs(ctx context.Context, opts SearchOptions) ([]itemRef, int, error) {
+	var refs []itemRef
+
+	// each item is read into its id as it arrives, so the answer is never held whole, and the search itself answers no items
+	_, total, err := c.searchWith(apiclient.ListInto(ctx, &refs, "Items"), opts, opts.Fields, nz(opts.Limit))
+
+	return refs, total, err
 }
 
 // NoItemError is a lookup of an id the item query lists no item for, told
@@ -875,7 +859,7 @@ func (c *Client) FullItem(ctx context.Context, userID, itemID string) (map[strin
 			return nil, noResult("no item with id %s", itemID)
 		}
 
-		return toMap(res.Answer)
+		return apiclient.ToMap(res.Answer)
 	}
 
 	res, err := c.jf.Library.GetItem(ctx, jf.ItemID(itemID), jf.UserID(userID))
@@ -883,29 +867,32 @@ func (c *Client) FullItem(ctx context.Context, userID, itemID string) (map[strin
 		return nil, err
 	}
 
-	return toMap(res.Answer)
+	return apiclient.ToMap(res.Answer)
 }
 
-// UpdateItem posts a full item DTO back to the server, replacing its
-// metadata. Emby reads the named GenreItems and TagItems and ignores the
-// plain Genres and Tags lists; Jellyfin reads the plain lists; so an edit
-// sets both (tools/items.go does).
+// UpdateItem posts a full item DTO back to the server, replacing its metadata. Emby reads the named GenreItems and TagItems and ignores the plain
+// Genres and Tags lists; Jellyfin reads the plain lists; so an edit sets both (tools/item_edits.go does). A field the server's record does not have
+// is refused, naming the ones it has, so a misspelt one cannot quietly change nothing.
 func (c *Client) UpdateItem(ctx context.Context, itemID string, full map[string]any) error {
 	if c.isEmby() {
-		var dto emby.BaseItemDto
-		if err := fromMap(full, &dto); err != nil {
-			return err
+		dto, err := apiclient.FromMap[emby.BaseItemDto](full)
+		if err != nil {
+			return fmt.Errorf("item fields: %w", err)
 		}
-		_, err := c.emby.ItemUpdate.PostItemsByItemId(ctx, emby.ItemID(itemID), dto)
+		_, err = c.emby.ItemUpdate.PostItemsByItemId(ctx, emby.ItemID(itemID), dto)
 
 		return err
 	}
 
-	var dto jf.BaseItemDto
-	if err := fromMap(full, &dto); err != nil {
-		return err
+	// an edit sets a field in each spelling a server reads, and Jellyfin's record has no TagItems
+	sent := maps.Clone(full)
+	delete(sent, "TagItems")
+
+	dto, err := apiclient.FromMap[jf.BaseItemDto](sent)
+	if err != nil {
+		return fmt.Errorf("item fields: %w", err)
 	}
-	_, err := c.jf.ItemUpdate.UpdateItem(ctx, jf.ItemID(itemID), dto)
+	_, err = c.jf.ItemUpdate.UpdateItem(ctx, jf.ItemID(itemID), dto)
 
 	return err
 }
@@ -970,33 +957,6 @@ func (c *Client) VisibleUserItem(ctx context.Context, userID, itemID string) (*I
 	}
 
 	return it, true, nil
-}
-
-// toMap and fromMap move a typed DTO through its JSON, the shape the tools
-// edit.
-func toMap(dto any) (map[string]any, error) {
-	b, err := json.Marshal(dto)
-	if err != nil {
-		return nil, err
-	}
-	var m map[string]any
-	if err := json.Unmarshal(b, &m); err != nil {
-		return nil, err
-	}
-
-	return m, nil
-}
-
-func fromMap(m map[string]any, dto any) error {
-	b, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal(b, dto); err != nil {
-		return fmt.Errorf("item fields: %w", err)
-	}
-
-	return nil
 }
 
 // ResolveByType finds an item of the given type by id or by name

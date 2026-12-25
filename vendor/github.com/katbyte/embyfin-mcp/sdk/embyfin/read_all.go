@@ -200,7 +200,7 @@ func (c *Client) ReadAll(ctx context.Context, opts SearchOptions, purpose ReadPu
 	}
 
 	read := map[string]bool{}
-	result, requests, err := c.readPages(ctx, opts, page, read, cb)
+	result, requests, err := readPages(ctx, opts, page, read, c.Search, itemID, cb)
 	if err != nil || result.Stopped || result.Cut || result.ChangeSeen || requests < 2 {
 		return result, err
 	}
@@ -227,9 +227,9 @@ func (c *Client) readAgain(ctx context.Context, opts SearchOptions, page int, re
 	again := opts
 	again.Fields, again.EnableUserData = readAgainFields, false
 	found := map[string]bool{}
-	result, _, err := c.readPages(ctx, again, min(10*page, max(page, readAgainPage)), found, func(items []Item) bool {
-		for i := range items {
-			if !read[items[i].ID] {
+	result, _, err := readPages(ctx, again, min(10*page, max(page, readAgainPage)), found, c.searchIDs, refID, func(refs []itemRef) bool {
+		for i := range refs {
+			if !read[refs[i].ID] {
 				missed++
 			}
 		}
@@ -248,18 +248,23 @@ func (c *Client) readAgain(ctx context.Context, opts SearchOptions, page int, re
 	return missed, gone, result.ChangeSeen, nil
 }
 
-// readPages is ReadAll's pages, handing on each item not already in seen,
-// and how many requests they took.
-func (c *Client) readPages(ctx context.Context, opts SearchOptions, page int, seen map[string]bool, cb func(items []Item) bool) (ReadResult, int, error) {
+// itemID and refID are the id of what a read is handed, whole items or their ids alone: what it tells them apart by.
+func itemID(it *Item) string { return it.ID }
+
+func refID(ref *itemRef) string { return ref.ID }
+
+// readPages is ReadAll's pages, handing on each item not already in seen, and how many requests they took. search answers a page of whatever the
+// read walks, items or their ids alone, and id says which item each is.
+func readPages[T any](ctx context.Context, opts SearchOptions, page int, seen map[string]bool, search func(context.Context, SearchOptions) ([]T, int, error), id func(*T) string, cb func(items []T) bool) (ReadResult, int, error) {
 	overlap := min(readOverlap, page)
 	requests := 0
 
 	var result ReadResult
 	counted := false
-	read := func(start, count int) ([]Item, error) {
+	read := func(start, count int) ([]T, error) {
 		opts.StartIndex, opts.Limit = start, count
 		requests++
-		items, total, err := c.Search(ctx, opts)
+		items, total, err := search(ctx, opts)
 		if err != nil {
 			return nil, err
 		}
@@ -291,9 +296,9 @@ func (c *Client) readPages(ctx context.Context, opts SearchOptions, page int, se
 		if err != nil {
 			return result, requests, err
 		}
-		if len(tail) > 0 && !startsWith(items, tail) {
+		if len(tail) > 0 && !startsWith(items, tail, id) {
 			result.ChangeSeen = true
-			if !placed(items, tail) {
+			if !placed(items, tail, id) {
 				// removals before the position have pulled the last items
 				// read back further than the overlap, or additions pushed
 				// them further than a page: read a page back and three wide.
@@ -310,17 +315,17 @@ func (c *Client) readPages(ctx context.Context, opts SearchOptions, page int, se
 				if items, err = read(start, count); err != nil {
 					return result, requests, err
 				}
-				if !placed(items, tail) {
+				if !placed(items, tail, id) {
 					result.Cut, result.Read = true, len(seen)
 
 					return result, requests, &CutError{Read: len(seen)}
 				}
 			}
 		}
-		var fresh []Item
+		var fresh []T
 		for i := range items {
-			if !seen[items[i].ID] {
-				seen[items[i].ID] = true
+			if key := id(&items[i]); !seen[key] {
+				seen[key] = true
 				fresh = append(fresh, items[i])
 			}
 		}
@@ -353,19 +358,19 @@ func (c *Client) readPages(ctx context.Context, opts SearchOptions, page int, se
 		pos = start + len(items)
 		tail = tail[:0]
 		for i := len(items) - overlap; i < len(items); i++ {
-			tail = append(tail, items[i].ID)
+			tail = append(tail, id(&items[i]))
 		}
 	}
 }
 
 // startsWith says whether items start with the ids, in order: where the last
 // items read are when nothing changed.
-func startsWith(items []Item, ids []string) bool {
+func startsWith[T any](items []T, ids []string, id func(*T) string) bool {
 	if len(items) < len(ids) {
 		return false
 	}
-	for i, id := range ids {
-		if items[i].ID != id {
+	for i := range ids {
+		if id(&items[i]) != ids[i] {
 			return false
 		}
 	}
@@ -377,15 +382,14 @@ func startsWith(items []Item, ids []string) bool {
 // the last items read, one read before the other and listed before it (or
 // the one id, when there is only one). One alone may be an item edited to
 // sort somewhere else, which says nothing of where the read left off.
-func placed(items []Item, ids []string) bool {
+func placed[T any](items []T, ids []string, id func(*T) string) bool {
 	at := make(map[string]int, len(ids))
-	for i, id := range ids {
-		at[id] = i
+	for i := range ids {
+		at[ids[i]] = i
 	}
 	last := -1
 	for j := range items {
-		it := &items[j]
-		i, ok := at[it.ID]
+		i, ok := at[id(&items[j])]
 		if !ok {
 			continue
 		}

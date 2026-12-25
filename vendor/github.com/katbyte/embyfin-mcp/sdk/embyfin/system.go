@@ -254,6 +254,8 @@ type Plugin struct {
 	// Bundled says the plugin came with the server and cannot be taken
 	// out, which Jellyfin alone says
 	Bundled bool `json:"Bundled,omitempty"`
+	// HasSettings says the plugin keeps a settings file the server hands out (PluginConfig). One without may still have settings it keeps its own way
+	HasSettings bool `json:"HasSettings,omitempty"`
 }
 
 // Plugins lists what is installed into the server.
@@ -266,7 +268,7 @@ func (c *Client) Plugins(ctx context.Context) ([]Plugin, error) {
 		plugins := make([]Plugin, 0, len(res.Answer))
 		for i := range res.Answer {
 			d := &res.Answer[i]
-			plugins = append(plugins, Plugin{ID: d.Id, Name: d.Name, Version: d.Version, Description: d.Description})
+			plugins = append(plugins, Plugin{ID: d.Id, Name: d.Name, Version: d.Version, Description: d.Description, HasSettings: d.ConfigurationFileName != ""})
 		}
 
 		return plugins, nil
@@ -278,7 +280,7 @@ func (c *Client) Plugins(ctx context.Context) ([]Plugin, error) {
 	plugins := make([]Plugin, 0, len(res.Answer))
 	for i := range res.Answer {
 		d := &res.Answer[i]
-		plugins = append(plugins, Plugin{ID: d.Id, Name: d.Name, Version: d.Version, Description: d.Description, Status: string(d.Status), Bundled: d.CanUninstall != nil && !*d.CanUninstall})
+		plugins = append(plugins, Plugin{ID: d.Id, Name: d.Name, Version: d.Version, Description: d.Description, Status: string(d.Status), Bundled: d.CanUninstall != nil && !*d.CanUninstall, HasSettings: d.ConfigurationFileName != ""})
 	}
 
 	return plugins, nil

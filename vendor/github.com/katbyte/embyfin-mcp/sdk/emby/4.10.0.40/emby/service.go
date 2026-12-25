@@ -15,7 +15,8 @@ const userAgent = "embyfin-mcp"
 // service is what is Emby's own about being talked to. A redirect is
 // followed, with the credentials kept to the server's own host: a server
 // behind a reverse proxy is often reached through one.
-var service = client.Service{Name: "Emby", UserAgent: userAgent, Example: "nas:8096", SecretHeaders: []string{"X-Emby-Token", "X-Emby-Authorization"}, SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Note: note}
+// Emby says what went wrong as a line of plain text, which is read as the error's message.
+var service = client.Service{Name: "Emby", UserAgent: userAgent, Example: "nas:8096", SecretHeaders: []string{"X-Emby-Token", "X-Emby-Authorization"}, SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Messages: client.MessagesIn(), Note: note}
 
 // credential is an API key or a user access token. Emby reads the token from
 // X-Emby-Token and identifies the client from X-Emby-Authorization, which

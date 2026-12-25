@@ -28,7 +28,7 @@ brew install katbyte/tap/embyfin-exporter
 Give it a server's address and an API key from that server's dashboard:
 
 ```bash
-export EMBYFIN_EXPORTER_EMBY_SERVER=http://nas:8096
+export EMBYFIN_EXPORTER_EMBY_SERVER=https://nas:8920
 export EMBYFIN_EXPORTER_EMBY_TOKEN=...
 
 embyfin-exporter print   # ask each server once and print the page: a check that the address and key work
@@ -83,10 +83,11 @@ Every setting is a flag, an environment variable or a line in a config file. Mos
 
 | Variable | What it is |
 |---|---|
-| `EMBYFIN_EXPORTER_EMBY_SERVER` | The Emby server's URL, e.g. `http://nas:8096`. |
+| `EMBYFIN_EXPORTER_EMBY_SERVER` | The Emby server's URL, e.g. `https://nas:8920`. |
 | `EMBYFIN_EXPORTER_EMBY_TOKEN` | Its API key. |
-| `EMBYFIN_EXPORTER_JELLYFIN_SERVER` | The Jellyfin server's URL, e.g. `http://nas:8097`. |
+| `EMBYFIN_EXPORTER_JELLYFIN_SERVER` | The Jellyfin server's URL, e.g. `https://nas:8921`. |
 | `EMBYFIN_EXPORTER_JELLYFIN_TOKEN` | Its API key. |
+| `EMBYFIN_EXPORTER_ALLOW_HTTP` | Talk to a server over plain http on the network. Refused by default. |
 | `EMBYFIN_EXPORTER_LISTEN` | Where the page is served. Default `:9096`. |
 | `EMBYFIN_EXPORTER_DETAIL` | Who and what the page may name. Nobody by default. |
 | `EMBYFIN_EXPORTER_METRICS` | The only groups of readings to ask for, e.g. `sessions,plugins`. Every group by default. |

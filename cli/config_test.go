@@ -20,8 +20,8 @@ import (
 // viper is global, so none of these can run in parallel and each resets it.
 const (
 	testUse      = "embyfin-exporter"
-	testEmby     = "http://nas:8096"
-	testJellyfin = "http://nas:8097"
+	testEmby     = "https://nas:8920"
+	testJellyfin = "https://nas:8921"
 	testToken    = "s3cret"
 )
 
@@ -266,11 +266,14 @@ func TestTargets(t *testing.T) {
 func TestPoller(t *testing.T) {
 	t.Parallel()
 
-	f := FlagData{EmbyServer: testEmby, EmbyToken: "emby-key", JellyfinServer: testJellyfin, JellyfinToken: "jellyfin-key", Detail: "users", Intervals: "sessions=1s,libraries=1m,played=1s"}
+	f := FlagData{EmbyServer: testEmby, EmbyToken: "emby-key", JellyfinServer: testJellyfin, JellyfinToken: "jellyfin-key", AllowHTTP: true, Detail: "users", Intervals: "sessions=1s,libraries=1m,played=1s"}
 
 	var made []string
-	p, err := f.poller(func(kind, server, token string, detail mediaserver.Detail) (poll.Server, error) {
+	p, err := f.poller(func(kind, server, token string, plainHTTP bool, detail mediaserver.Detail) (poll.Server, error) {
 		made = append(made, kind+" "+server+" "+token)
+		if !plainHTTP {
+			t.Errorf("%s: made without leave for plain http, which the settings give", kind)
+		}
 		if detail != (mediaserver.Detail{Users: true}) {
 			t.Errorf("%s: made to name %+v, want accounts alone as the settings ask", kind, detail)
 		}
@@ -287,14 +290,14 @@ func TestPoller(t *testing.T) {
 		t.Errorf("clients made for %q, want %q", strings.Join(made, ","), want)
 	}
 
-	_, err = f.poller(func(string, string, string, mediaserver.Detail) (poll.Server, error) {
+	_, err = f.poller(func(string, string, string, bool, mediaserver.Detail) (poll.Server, error) {
 		return nil, errors.New("no such host")
 	})
 	if err == nil || !strings.Contains(err.Error(), "emby: no such host") {
 		t.Errorf("a client that cannot be made = %v, want the error with the server it was for", err)
 	}
 
-	anything := func(kind, _, _ string, _ mediaserver.Detail) (poll.Server, error) {
+	anything := func(kind, _, _ string, _ bool, _ mediaserver.Detail) (poll.Server, error) {
 		return &polltest.Server{Named: kind}, nil
 	}
 
@@ -336,7 +339,7 @@ func TestPoller(t *testing.T) {
 	// a word --detail does not know stops the program before any client is made, and the error says which word and which setting
 	f.Intervals, f.Detail = "", "users,everyone"
 	made = nil
-	if _, err := f.poller(func(kind, _, _ string, _ mediaserver.Detail) (poll.Server, error) {
+	if _, err := f.poller(func(kind, _, _ string, _ bool, _ mediaserver.Detail) (poll.Server, error) {
 		made = append(made, kind)
 		return &polltest.Server{Named: kind}, nil
 	}); err == nil || !strings.Contains(err.Error(), `"everyone"`) || !strings.Contains(err.Error(), "EMBYFIN_EXPORTER_DETAIL") || len(made) != 0 {
@@ -396,7 +399,7 @@ func TestConnect(t *testing.T) {
 	t.Parallel()
 
 	for _, kind := range []string{kindEmby, kindJellyfin} {
-		s, err := connect(kind, testEmby, testToken, mediaserver.Detail{})
+		s, err := connect(kind, testEmby, testToken, false, mediaserver.Detail{})
 		if err != nil {
 			t.Fatalf("%s: connect: %v", kind, err)
 		}
@@ -405,7 +408,27 @@ func TestConnect(t *testing.T) {
 		}
 	}
 
-	if s, err := connect("plex", testEmby, testToken, mediaserver.Detail{}); err == nil || s != nil {
+	if s, err := connect("plex", testEmby, testToken, false, mediaserver.Detail{}); err == nil || s != nil {
 		t.Errorf("connect to a kind that is neither = %v and %v, want an error", s, err)
+	}
+}
+
+// A server on plain http across the network is refused with the setting that allows it named, taken once that setting is given, and one on this
+// machine is taken either way.
+func TestConnectOverPlainHTTP(t *testing.T) {
+	t.Parallel()
+
+	const plain = "http://nas:8096"
+
+	for _, kind := range []string{kindEmby, kindJellyfin} {
+		if s, err := connect(kind, plain, testToken, false, mediaserver.Detail{}); err == nil || s != nil || !strings.Contains(err.Error(), "--allow-http / EMBYFIN_EXPORTER_ALLOW_HTTP") {
+			t.Errorf("%s on plain http = %v and %v, want a refusal that names --allow-http", kind, s, err)
+		}
+		if _, err := connect(kind, plain, testToken, true, mediaserver.Detail{}); err != nil {
+			t.Errorf("%s on plain http with --allow-http was refused: %v", kind, err)
+		}
+		if _, err := connect(kind, "http://127.0.0.1:8096", testToken, false, mediaserver.Detail{}); err != nil {
+			t.Errorf("%s on this machine over plain http was refused: %v", kind, err)
+		}
 	}
 }

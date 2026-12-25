@@ -20,7 +20,7 @@ import (
 
 // servers is a connector that hands out these servers by kind, and one with nothing on it for a kind not among them.
 func servers(known ...*polltest.Server) connector {
-	return func(kind, _, _ string, _ mediaserver.Detail) (poll.Server, error) {
+	return func(kind, _, _ string, _ bool, _ mediaserver.Detail) (poll.Server, error) {
 		for _, s := range known {
 			if s.Kind() == kind {
 				return s, nil

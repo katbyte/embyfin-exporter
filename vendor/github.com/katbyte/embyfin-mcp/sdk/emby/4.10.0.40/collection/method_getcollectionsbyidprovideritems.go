@@ -5,6 +5,7 @@ package collection
 import (
 	"context"
 	"fmt"
+	"iter"
 	"net/http"
 	"net/url"
 
@@ -22,6 +23,7 @@ func (c Client) GetCollectionsByIdProviderItems(ctx context.Context, id emby.Ite
 		option = options[0]
 	}
 
+	result.GetCollectionsByIdProviderItemsAnswer = &emby.GetCollectionsByIdProviderItemsAnswer{}
 	opts := client.RequestOptions{
 		ExpectedStatusCodes: []int{
 			http.StatusOK,
@@ -51,9 +53,121 @@ func (c Client) GetCollectionsByIdProviderItems(ctx context.Context, id emby.Ite
 		return result, nil
 	}
 
-	if err := resp.Unmarshal(&result.Answer); err != nil {
+	var answer emby.GetCollectionsByIdProviderItemsAnswer
+	result.Answer = &answer
+	if err := resp.Unmarshal(result.Answer); err != nil {
 		return result, err
 	}
+	result.GetCollectionsByIdProviderItemsAnswer = result.Answer
 
 	return result, nil
+}
+
+// GetCollectionsByIdProviderItemsComplete calls GetCollectionsByIdProviderItems page by page from options.StartIndex until every
+// result is loaded. options.Limit is the page size, client.DefaultPageSize when
+// unset.
+func (c Client) GetCollectionsByIdProviderItemsComplete(ctx context.Context, id emby.ItemID, options ...emby.GetCollectionsByIdProviderItemsOptions) (result emby.GetCollectionsByIdProviderItemsCompleteResult, err error) {
+	if len(options) > 1 {
+		return result, fmt.Errorf("at most one options struct for GetCollectionsByIdProviderItemsComplete, not %d", len(options))
+	}
+	var option emby.GetCollectionsByIdProviderItemsOptions
+	if len(options) == 1 {
+		option = options[0]
+	}
+
+	limit := client.DefaultPageSize
+	if option.Limit != nil && *option.Limit > 0 {
+		limit = *option.Limit
+	}
+	option.Limit = &limit
+	size := 0
+	start := 0
+	if option.StartIndex != nil && *option.StartIndex > 0 {
+		start = *option.StartIndex
+	}
+	for {
+		var page emby.GetCollectionsByIdProviderItemsResponse
+		page, err = c.GetCollectionsByIdProviderItems(ctx, id, option)
+		result.LatestHttpResponse = page.HttpResponse
+		if err != nil {
+			return result, fmt.Errorf("loading results: %w", err)
+		}
+		if page.Answer == nil || len(page.Answer.Items) == 0 {
+			return result, nil
+		}
+		result.Items = append(result.Items, page.Answer.Items...)
+		start += len(page.Answer.Items)
+		option.StartIndex = &start
+		// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+		// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+		if size == 0 {
+			size = len(page.Answer.Items)
+		}
+		if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
+			return result, nil
+		}
+	}
+}
+
+// GetCollectionsByIdProviderItemsEach calls GetCollectionsByIdProviderItems page by page as its results are ranged over, so a
+// loop that stops ends the paging:
+//
+//	for item, err := range c.GetCollectionsByIdProviderItemsEach(ctx) {
+//		if err != nil {
+//			return err
+//		}
+//		if found(item) {
+//			break
+//		}
+//	}
+//
+// An error is the last pair handed out, with a zero any. The pages are asked for as GetCollectionsByIdProviderItemsComplete asks for them.
+func (c Client) GetCollectionsByIdProviderItemsEach(ctx context.Context, id emby.ItemID, options ...emby.GetCollectionsByIdProviderItemsOptions) iter.Seq2[any, error] {
+	return func(yield func(any, error) bool) {
+		var zero any
+		if len(options) > 1 {
+			yield(zero, fmt.Errorf("at most one options struct for GetCollectionsByIdProviderItemsEach, not %d", len(options)))
+			return
+		}
+		var option emby.GetCollectionsByIdProviderItemsOptions
+		if len(options) == 1 {
+			option = options[0]
+		}
+
+		limit := client.DefaultPageSize
+		if option.Limit != nil && *option.Limit > 0 {
+			limit = *option.Limit
+		}
+		option.Limit = &limit
+		size := 0
+		start := 0
+		if option.StartIndex != nil && *option.StartIndex > 0 {
+			start = *option.StartIndex
+		}
+		for {
+			page, err := c.GetCollectionsByIdProviderItems(ctx, id, option)
+			if err != nil {
+				yield(zero, fmt.Errorf("loading results: %w", err))
+				return
+			}
+			if page.Answer == nil || len(page.Answer.Items) == 0 {
+				return
+			}
+			for i := range page.Answer.Items {
+				if !yield(page.Answer.Items[i], nil) {
+					return
+				}
+			}
+			start += len(page.Answer.Items)
+			option.StartIndex = &start
+			// the first page says how long a page is, which may be fewer than asked for: a shorter one is the last, and so is
+			// reaching the total. With no total (a list may report 0 whatever it holds) a page short of the limit is the last.
+			if size == 0 {
+				size = len(page.Answer.Items)
+			}
+			if len(page.Answer.Items) < size || page.Answer.TotalRecordCount > 0 && start >= page.Answer.TotalRecordCount || page.Answer.TotalRecordCount <= 0 && len(page.Answer.Items) < limit {
+				return
+			}
+		}
+	}
 }
