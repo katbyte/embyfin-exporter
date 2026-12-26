@@ -2,7 +2,6 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/katbyte/embyfin-exporter?color=blueviolet)](https://github.com/katbyte/embyfin-exporter/releases/latest)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/katbyte/embyfin-exporter?color=00ADD8)](https://github.com/katbyte/embyfin-exporter/blob/main/go.mod)
-[![License](https://img.shields.io/github/license/katbyte/embyfin-exporter?color=blue)](https://github.com/katbyte/embyfin-exporter/blob/main/LICENSE)
 ![build](https://github.com/katbyte/embyfin-exporter/actions/workflows/build.yaml/badge.svg)
 ![tests](https://github.com/katbyte/embyfin-exporter/actions/workflows/pr-tests.yaml/badge.svg)
 ![acceptance](https://github.com/katbyte/embyfin-exporter/actions/workflows/pr-acceptance.yaml/badge.svg)
