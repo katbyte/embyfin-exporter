@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `EMBYFIN_EXPORTER_ALLOW_HTTP=true`.
-- **Built on go-kt 0.12.1, embyfin-mcp 0.13.0 and pandorest 0.20.2.**
+- **Built on go-kt 0.12.1, embyfin-mcp 0.13.0 and pandorest 0.21.2.**
 - **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
 - **Built with Go 1.27.5, which closes a hole that let a forged certificate pass as real.**
 

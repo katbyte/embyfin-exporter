@@ -158,7 +158,7 @@ github.com/katbyte/go-kt/prometheus/metrics
 github.com/katbyte/go-kt/prometheus/metricstest
 github.com/katbyte/go-kt/prometheus/poller
 github.com/katbyte/go-kt/version
-# github.com/katbyte/pandorest v0.20.2
+# github.com/katbyte/pandorest v0.21.2
 ## explicit; go 1.27.0
 github.com/katbyte/pandorest/client
 # github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822

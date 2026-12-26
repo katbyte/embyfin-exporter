@@ -21,8 +21,8 @@ github.com/katbyte/embyfin-mcp v0.13.0 h1:NYFNGKbIzb+k9li2AXF9Q03FFzG6FKNdR81Egh
 github.com/katbyte/embyfin-mcp v0.13.0/go.mod h1:O3eOz6U++m5Q8euBWMRRCe8Ml/0T+TkJeIBpPj70YPk=
 github.com/katbyte/go-kt v0.12.1 h1:fvTEhK12Lora/HjxafAxEWQW2CG5n/mLsa7wceWv1Lk=
 github.com/katbyte/go-kt v0.12.1/go.mod h1:CF4TWajcQRpl0yjwzO8/h491DEGcYhE3yGIfHWvRr94=
-github.com/katbyte/pandorest v0.20.2 h1:pOavRlGXX+IUmDX5AGRReYuxMddoZHEZ+7uZUYRKj3w=
-github.com/katbyte/pandorest v0.20.2/go.mod h1:f6LKG++3/9KBSXnKlz9EYR7SuACIprm21ustfGZYN7I=
+github.com/katbyte/pandorest v0.21.2 h1:99n9EUpW3QYzEIEBu/PeAf3OCqhEf7HFPIvNorj+kgk=
+github.com/katbyte/pandorest v0.21.2/go.mod h1:IneWrf9dFIkRkAWAyt1AcD5u4fbqqnIQ+8E5fXO/QM4=
 github.com/klauspost/compress v1.20.1 h1:T7kKElXUMXrUJ2E9QhQhxFtcK5rPyLdsGZvdbLMPdiQ=
 github.com/klauspost/compress v1.20.1/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
