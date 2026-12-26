@@ -143,12 +143,13 @@ github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/users
 github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/userview
 github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/video
 github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/year
-# github.com/katbyte/go-kt v0.10.0
+# github.com/katbyte/go-kt v0.12.1
 ## explicit; go 1.27.0
 github.com/katbyte/go-kt/clog
 github.com/katbyte/go-kt/httpc
 github.com/katbyte/go-kt/httpd
 github.com/katbyte/go-kt/internal/addresses
+github.com/katbyte/go-kt/internal/logenv
 github.com/katbyte/go-kt/lock
 github.com/katbyte/go-kt/outside
 github.com/katbyte/go-kt/pointer
