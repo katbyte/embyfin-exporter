@@ -22,6 +22,13 @@ go install github.com/katbyte/embyfin-exporter@latest   # or
 brew install katbyte/tap/embyfin-exporter
 ```
 
+Every release is signed with cosign and carries a record of how it was built. To check a download, or the image:
+
+```bash
+gh attestation verify embyfin-exporter_*_linux_amd64.tar.gz --repo katbyte/embyfin-exporter
+gh attestation verify oci://ghcr.io/katbyte/embyfin-exporter:latest --repo katbyte/embyfin-exporter
+```
+
 ## Quick start
 
 Give it a server's address and an API key from that server's dashboard:

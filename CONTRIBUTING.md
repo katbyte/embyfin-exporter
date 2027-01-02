@@ -11,3 +11,5 @@ Changes collect under an `Unreleased` heading at the top of [CHANGELOG.md](CHANG
 Breaking changes, such as a renamed reading or setting, are grouped into one release rather than shipped one at a time.
 
 Pushing a tag `vX.Y.Z` publishes the release: the Docker image, the ready-built programs and the Homebrew formula.
+
+The tag must be signed (`git tag -s`); the release refuses one that is not.
